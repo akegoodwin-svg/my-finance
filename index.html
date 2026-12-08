@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>My Finance</title>
 <meta name="claude:search" content="แอปบันทึกรายรับรายจ่ายส่วนตัวภาษาไทย บันทึกรายรับ รายจ่าย บัญชี รายการประจำ หนี้ และรายงาน มีโหมดมืด/สว่าง ส่งออกเป็นไฟล์ Excel เปิดใน Google ชีตได้ มีกราฟโดนัทและกราฟแท่งสรุปรายรับรายจ่าย สินทรัพย์ หนี้สิน คล้ายแอปบริหารเงินบนมือถือ">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -19,7 +19,8 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171f;--card:#1a2430;--hero:#26364a;--tile:#223347;--ic:#8fbbe6;--tx:#e6edf5;--mut:#92a4b8;--line:#2a3846;--g:#6ccf9f;--r:#ee8c8c;--inp:#223040;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#10171f;--card:#1a2430;--hero:#26364a;--tile:#223347;--ic:#8fbbe6;--tx:#e6edf5;--mut:#92a4b8;--line:#2a3846;--g:#6ccf9f;--r:#ee8c8c;--inp:#223040;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+button,nav,.tile,.ci{touch-action:manipulation}
 body{margin:0;font-size:14px;background:var(--bg);color:var(--tx);font-family:'Anuphan','Noto Sans Thai',system-ui,-apple-system,sans-serif}
 .app{max-width:520px;margin:0 auto;padding:20px 18px 110px}
 .top{display:flex;justify-content:space-between;align-items:flex-start}
@@ -77,6 +78,10 @@ nav button.on svg{background:var(--ic);color:#fff}
 .lg b{margin-left:auto;font-weight:600}
 .lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 svg text{fill:var(--mut)}
+.goal{display:flex;align-items:center;gap:10px;background:var(--hero);color:#fff;border-radius:30px;padding:8px 20px;margin-top:6px;font-size:13px}
+.goal input{width:84px;background:transparent;border:0;border-bottom:1px dotted rgba(255,255,255,.55);color:#fff;text-align:center;font-size:20px;padding:2px;border-radius:0}
+.goal span{opacity:.85}
+.warn{background:rgba(201,114,114,.16);color:var(--r);border-radius:14px;padding:10px 14px;margin:-8px 0 16px;font-size:13px;font-weight:500}
 .catbtn{width:100%;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--inp);color:var(--tx);border-radius:12px;padding:8px 12px;font:inherit;font-size:15px;cursor:pointer}
 .catbtn span.t{flex:1;text-align:left}.catbtn em{font-style:normal;color:var(--mut);font-size:12px}
 .ico{width:46px;height:46px;border-radius:50%;background:var(--inp);display:flex;align-items:center;justify-content:center;color:var(--tx);flex:none}
@@ -98,7 +103,7 @@ svg text{fill:var(--mut)}
   </div>
   <div id="p0"><div class="hero"><small>ยอดเงินคงเหลือ</small><div class="bal" id="bal"></div>
     <div class="row"><span class="i" id="ti"></span><span class="o" id="to"></span></div></div>
-  <h2>เมนูจัดการเงิน</h2>
+  <div id="warn"></div><h2>เมนูจัดการเงิน</h2>
   <div class="grid" id="menu"></div>
   <div class="card" style="margin-bottom:16px"><h2>สัดส่วนรายได้เดือนนี้</h2><div id="ch0"></div></div><div class="card"><h2>รายการล่าสุด</h2><div id="recent"></div></div>
   </div><div id="p1" style="display:none"></div><div id="p2" style="display:none"></div><div id="p3" style="display:none"></div><div id="p4" style="display:none"></div>
@@ -129,9 +134,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=n=>Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmt0=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const CATI=['รายได้จากการทำงาน','รายได้จากสินทรัพย์','รายได้อื่นๆ'],PAY=['ใช้เงินสด','ใช้บัตรเครดิต'],ASSET=['สินทรัพย์สภาพคล่อง','สินทรัพย์ลงทุน','สินทรัพย์ส่วนตัว'],DEBT=['หนี้สินระยะสั้น','หนี้สินระยะยาว'];
+const CATI=['รายได้จากการทำงาน','รายได้จากสินทรัพย์','รายได้อื่นๆ'],PAY=['ใช้เงินสด','ใช้โอน','ใช้บัตรเครดิต'],ASSET=['สินทรัพย์สภาพคล่อง','สินทรัพย์ลงทุน','สินทรัพย์ส่วนตัว'],DEBT=['หนี้สินระยะสั้น','หนี้สินระยะยาว'];
 const CATO=['อาหาร','ค่าเดินทาง','ที่พัก/สาธารณูปโภค','ช้อปปิ้ง','สุขภาพ','บันเทิง','การศึกษา','อื่นๆ'];
-let S={tx:[],acc:['เงินสด'],accT:{},cust:[],rec:[],debt:[],theme:'auto'};
+let S={tx:[],acc:['เงินสด'],accT:{},cust:[],rec:[],debt:[],goal:0,theme:'auto'};
 try{const r=localStorage.getItem('myfinance');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem('myfinance',JSON.stringify(S))}catch(e){}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -162,7 +167,7 @@ function draw(t,kk){
     h=head(k==='in'?'เพิ่มรายรับ':'เพิ่มรายจ่าย')+`<label>จำนวนเงิน (บาท)</label><input id="f_a" type="number" inputmode="decimal" placeholder="0.00"><label>หมวดหมู่</label>${catBtn()}<label>บัญชี</label><select id="f_k">${opts(S.acc)}</select>${k==='out'?`<label>วิธีจ่าย</label><select id="f_p">${opts(PAY)}</select>`:''}<label>วันที่</label><input id="f_d" type="date" value="${today()}"><label>บันทึก (ไม่บังคับ)</label><input id="f_n" placeholder="เช่น ค่าข้าวกลางวัน"><div class="btnrow"><button class="btn" id="go">บันทึก</button></div>`;
     s.innerHTML=h;
     restore();$('f_c').onclick=()=>{snap();pick(k)};$('go').onclick=()=>{const a=parseFloat($('f_a').value);if(!(a>0)){toast('กรุณาใส่จำนวนเงิน');return}
-      S.tx.push({id:uid(),type:k,amt:a,cat:F.cat,grp:F.grp,acc:$('f_k').value,pay:$('f_p')?$('f_p').value:'',date:$('f_d').value||today(),note:$('f_n').value.trim()});save();render();close();toast('บันทึกแล้ว')};
+      S.tx.push({id:uid(),type:k,amt:a,cat:F.cat,grp:F.grp,acc:$('f_k').value,pay:$('f_p')?$('f_p').value:'',date:$('f_d').value||today(),note:$('f_n').value.trim()});save();render();close();toast(k==='out'&&S.goal>0&&sum('out',x=>x.date===today())>S.goal?'⚠ บันทึกแล้ว แต่วันนี้ใช้จ่ายเกินเป้าหมาย':'บันทึกแล้ว')};
   }else if(k==='add'){
     s.innerHTML=head('เพิ่มรายการ')+`<div class="btnrow"><button class="btn" data-o="in">รายรับ</button><button class="btn alt" data-o="out">รายจ่าย</button></div>`;bind(s);
   }else if(k==='acc'){
@@ -291,11 +296,19 @@ function pick(kind){
   s.querySelectorAll('.add').forEach(b=>b.onclick=()=>{const g=b.parentNode;if(g.nextElementSibling&&g.nextElementSibling.classList.contains('addrow'))return;g.insertAdjacentHTML('afterend','<div class="addrow"><input placeholder="ชื่อหมวดหมู่ใหม่"><button class="btn">เพิ่ม</button></div>');const r=g.nextElementSibling;r.querySelector('button').onclick=()=>{const n=r.querySelector('input').value.trim();if(!n)return;S.cust.push({kind,g:b.dataset.ag,name:n});save();pick(kind)}});
   $('pq').oninput=()=>{const v=$('pq').value.trim();s.querySelectorAll('.ci').forEach(b=>b.style.display=!v?'':(b.classList.contains('add')?'none':b.dataset.n.includes(v)?'':'none'))};
 }
+function gauge(){
+  const g=S.goal||0,sp=sum('out',x=>x.date===today()),p=g>0?sp/g:0,n=60,over=g>0&&sp>g;
+  const col=over?'var(--r)':p>=.8?'#e0a050':'var(--ic)',on=Math.round(Math.min(p,1)*n);
+  let t='';for(let i=0;i<n;i++){const a=(135+i*270/(n-1))*Math.PI/180,c=Math.cos(a),s=Math.sin(a);t+=`<line x1="${(120+c*94).toFixed(1)}" y1="${(120+s*94).toFixed(1)}" x2="${(120+c*108).toFixed(1)}" y2="${(120+s*108).toFixed(1)}" stroke-width="3" stroke-linecap="round" style="stroke:${i<on?col:'var(--line)'}"/>`}
+  const msg=g<=0?'ตั้งเป้าหมายการใช้จ่ายต่อวันด้านล่าง':over?`ใช้จ่ายเกินงบแล้ว (เกิน ${fmt0(sp-g)})`:`เหลือใช้ได้อีก ${fmt0(g-sp)}`;
+  return `<div class="card" style="margin-bottom:16px;padding:14px 18px 18px"><div class="chart" style="padding:0"><svg viewBox="0 0 240 240" width="260">${t}<text x="120" y="104" text-anchor="middle" font-size="12">ค่าใช้จ่ายวันนี้</text><text x="120" y="138" text-anchor="middle" font-size="32" font-weight="700" style="fill:${over?'var(--r)':'var(--tx)'}">${fmt0(sp)}</text><text x="120" y="160" text-anchor="middle" font-size="10.5" style="fill:${over?'var(--r)':'var(--mut)'}">${msg}</text></svg><div class="goal"><span>เป้าหมาย</span><input id="goal" type="number" inputmode="decimal" value="${g||''}" placeholder="0"><span>/ วัน</span></div></div></div>`}
 let TAB=0;
 const TABS=[['ov','ภาพรวม'],['home','สินทรัพย์-หนี้สิน'],['acc','รายได้-ค่าใช้จ่าย'],['chart','วิเคราะห์ผล'],['menu','เพิ่มเติม']];
 const bind=el=>el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>open(b.dataset.o));
 function renderTab(){
   const mm=today().slice(0,7),inM=x=>x.date.startsWith(mm);
+  const _g=S.goal||0,_sp=sum('out',x=>x.date===today());
+  $('warn').innerHTML=_g>0&&_sp>=_g*.8?`<div class="warn">${_sp>=_g?'⚠ วันนี้ใช้จ่ายถึงหรือเกินเป้าหมายแล้ว':'⚡ ใกล้ถึงเป้าหมายการใช้จ่ายวันนี้'} (${fmt0(_sp)} / ${fmt0(_g)} บาท)</div>`:'';
   $('ch0').innerHTML=donut(CATI.map((c,i)=>({l:c,v:sum('in',x=>inM(x)&&(x.grp||x.cat)===c),c:PI[i]})),'รายได้',fmt0(sum('in',inM)));
   $('nav').innerHTML=TABS.map((t,i)=>`<button class="${i===TAB?'on':''}" data-t="${i}">${ic(t[0])}<span>${t[1]}</span></button>`).join('');
   $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{TAB=+b.dataset.t;renderTab();window.scrollTo(0,0)});
@@ -309,8 +322,8 @@ function renderTab(){
     bind($('p1'));
   }else if(TAB===2){
     const l=[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
-    $('p2').innerHTML=`<h2>รายได้-ค่าใช้จ่าย</h2><div class="btnrow" style="margin:0 0 12px"><button class="btn" data-o="in">+ รายรับ</button><button class="btn alt" data-o="out">+ รายจ่าย</button></div><div class="card">`+(l.length?l.map(x=>`<div class="it"><div><div class="n">${esc(x.note||x.cat)}</div><div class="d">${esc(x.cat)} · ${esc(x.acc)}${x.pay?' · '+esc(x.pay):''} · ${esc(x.date)}</div></div><div class="amt ${x.type}">${x.type==='in'?'+':'-'}${fmt0(x.amt)}</div><button class="del" data-id="${x.id}">🗑</button></div>`).join(''):'<div class="mut">ยังไม่มีรายการ</div>')+'</div>';
-    bind($('p2'));
+    $('p2').innerHTML=`<h2>รายได้-ค่าใช้จ่าย</h2>${gauge()}<div class="btnrow" style="margin:0 0 12px"><button class="btn" data-o="in">+ รายรับ</button><button class="btn alt" data-o="out">+ รายจ่าย</button></div><div class="card">`+(l.length?l.map(x=>`<div class="it"><div><div class="n">${esc(x.note||x.cat)}</div><div class="d">${esc(x.cat)} · ${esc(x.acc)}${x.pay?' · '+esc(x.pay):''} · ${esc(x.date)}</div></div><div class="amt ${x.type}">${x.type==='in'?'+':'-'}${fmt0(x.amt)}</div><button class="del" data-id="${x.id}">🗑</button></div>`).join(''):'<div class="mut">ยังไม่มีรายการ</div>')+'</div>';
+    bind($('p2'));const gi=$('goal');if(gi)gi.onchange=()=>{S.goal=Math.max(0,parseFloat(gi.value)||0);save();render()};
     $('p2').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{S.tx=S.tx.filter(x=>x.id!==b.dataset.id);save();render()});
   }else if(TAB===3){
     draw($('p3'),'rep');
@@ -321,6 +334,7 @@ function renderTab(){
 }
 const _r=render;render=function(){_r();renderTab()};
 $('fab').innerHTML=ic('plus');$('fab').onclick=()=>open('add');
+['gesturestart','gesturechange','gestureend'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault()));
 theme();render();
 </script>
 </body>
